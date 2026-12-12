@@ -35,7 +35,9 @@ def client() -> Generator[TestClient, None, None]:
     engine.dispose()
 
 
-def register_user(client: TestClient, email: str = "user@example.com", password: str = "StrongPass123") -> str:
+def register_user(
+    client: TestClient, email: str = "user@example.com", password: str = "StrongPass123"
+) -> str:
     response = client.post("/api/auth/register", json={"email": email, "password": password})
     assert response.status_code == 201, response.text
     login = client.post("/api/auth/login", json={"email": email, "password": password})
@@ -47,8 +49,9 @@ def register_admin(client: TestClient) -> str:
     # Tests promote the first user through a test-only database fixture/helper once
     # the user model is implemented; production registration never accepts a role.
     token = register_user(client, "admin@example.com")
-    from app.models.user import User
     from app.core.database import get_db
+    from app.models.user import User
+
     db_generator = app.dependency_overrides[get_db]()
     db = next(db_generator)
     user = db.query(User).filter_by(email="admin@example.com").one()

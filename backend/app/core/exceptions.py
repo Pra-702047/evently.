@@ -32,6 +32,10 @@ class ConflictError(AppError):
     status_code = 409
 
 
+class UnprocessableEntityError(AppError):
+    status_code = 422
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Attach domain exception handlers to the FastAPI application."""
 
