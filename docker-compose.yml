@@ -4,18 +4,57 @@ services:
     container_name: event_booking_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: event_booking
-      POSTGRES_USER: event_user
-      POSTGRES_PASSWORD: event_password
+      POSTGRES_DB: ${POSTGRES_DB:-event_booking}
+      POSTGRES_USER: ${POSTGRES_USER:-event_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-event_password}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U event_user -d event_booking"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-event_user} -d ${POSTGRES_DB:-event_booking}"]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: event_booking_api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-event_user}:${POSTGRES_PASSWORD:-event_password}@db:5432/${POSTGRES_DB:-event_booking}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-secret-change-before-deploy}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      AUTO_CREATE_TABLES: "false"
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+    container_name: event_booking_web
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
 
 volumes:
   postgres_data:
