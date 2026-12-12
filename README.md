@@ -128,9 +128,9 @@ Interactive OpenAPI docs are available at `/docs` when running the backend.
 | `POST` | `/api/auth/register` | Public | Always creates `role="user"` (`extra="forbid"`) |
 | `POST` | `/api/auth/login` | Public | Returns Bearer JWT |
 | `GET` | `/api/auth/me` | Authenticated | Current user profile |
-| `GET` | `/api/events` | Public | Upcoming events (`limit`, `offset`, `X-Total-Count`) |
-| `GET` | `/api/events/search` | Public | Filter by `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` |
-| `GET` | `/api/events/{id}` | Public | Single event details |
+| `GET` | `/api/events` | Authenticated | Upcoming events (`limit`, `offset`, `X-Total-Count`) |
+| `GET` | `/api/events/search` | Authenticated | Filter by `name`, `venue`, `category`, `date_from`, `date_to`, `min_price`, `max_price` |
+| `GET` | `/api/events/{id}` | Authenticated | Single event details |
 | `GET` | `/api/admin/events` | Admin | All events including past/started events |
 | `POST` | `/api/events` | Admin | Create event (`409` on duplicate `event_code`) |
 | `PUT` | `/api/events/{id}` | Admin | Update event metadata or capacity |
@@ -140,7 +140,7 @@ Interactive OpenAPI docs are available at `/docs` when running the backend.
 | `GET` | `/api/bookings/me` | Authenticated | User's bookings with nested event summary (`X-Total-Count`) |
 | `POST` | `/api/bookings/{id}/cancel` | Booking owner | Idempotent single cancellation before event start |
 
-**Discovery Endpoint Access Decision**: `GET /api/events`, `GET /api/events/search`, and `GET /api/events/{id}` are intentionally **public** so visitors can browse and search upcoming events before creating an account, while every mutation, booking history lookup, and admin operation requires a valid JWT.
+**Discovery Endpoint Access Decision**: `GET /api/events`, `GET /api/events/search`, and `GET /api/events/{id}` require a valid Bearer JWT (`Authenticated`), matching the assessment's `Events (Protected)` specification while keeping registration/login and `/health` public. The frontend prompts unauthenticated visitors to sign in or register before browsing live events.
 
 ## Environment Variables
 
@@ -229,7 +229,7 @@ To also execute PostgreSQL integration and concurrency tests locally:
 pytest -v -m postgres
 ```
 
-Latest observed backend run (`2026-12-12`): **40 passed, 2 skipped** (`test_postgres_integration.py` skipped locally without `POSTGRES_TEST_URL`), **98% coverage**, Ruff & Black clean.
+Latest observed backend run (`2026-12-12`): **41 passed, 2 skipped** (`test_postgres_integration.py` skipped locally without `POSTGRES_TEST_URL`), **98% coverage**, Ruff & Black clean.
 
 ### Frontend
 

@@ -19,11 +19,12 @@ def create_event(client, admin_token, **overrides):
 def test_booking_reduces_available_seats_and_records_prices(client):
     admin = register_admin(client)
     user = register_user(client, "buyer@example.com")
+    headers = {"Authorization": f"Bearer {user}"}
     event_id = create_event(client, admin)
     response = client.post(
         f"/api/events/{event_id}/book",
         json={"tickets": 2},
-        headers={"Authorization": f"Bearer {user}"},
+        headers=headers,
     )
     assert response.status_code == 201
     data = response.json()
@@ -31,7 +32,7 @@ def test_booking_reduces_available_seats_and_records_prices(client):
     assert data["unit_price"] == "499.00"
     assert data["total_price"] == "998.00"
     assert data["event"]["event_code"] == "ROCK-2027"
-    event = client.get(f"/api/events/{event_id}").json()
+    event = client.get(f"/api/events/{event_id}", headers=headers).json()
     assert event["seats_available"] == 98
 
 
@@ -39,14 +40,15 @@ def test_booking_reduces_available_seats_and_records_prices(client):
 def test_booking_rejects_invalid_ticket_quantities(client, bad_tickets):
     admin = register_admin(client)
     user = register_user(client, "buyer@example.com")
+    headers = {"Authorization": f"Bearer {user}"}
     event_id = create_event(client, admin)
     response = client.post(
         f"/api/events/{event_id}/book",
         json={"tickets": bad_tickets},
-        headers={"Authorization": f"Bearer {user}"},
+        headers=headers,
     )
     assert response.status_code == 422
-    assert client.get(f"/api/events/{event_id}").json()["seats_available"] == 100
+    assert client.get(f"/api/events/{event_id}", headers=headers).json()["seats_available"] == 100
 
 
 def test_booking_rejects_sold_out_insufficient_inventory_past_and_missing_event(client):
@@ -69,7 +71,7 @@ def test_booking_rejects_sold_out_insufficient_inventory_past_and_missing_event(
         ).status_code
         == 409
     )
-    assert client.get(f"/api/events/{one_left_id}").json()["seats_available"] == 1
+    assert client.get(f"/api/events/{one_left_id}", headers=headers).json()["seats_available"] == 1
 
     past_id = create_event(
         client,
@@ -102,7 +104,7 @@ def test_booking_cancellation_restores_seats_sets_timestamp_and_cannot_repeat(cl
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
     assert cancelled.json()["cancelled_at"] is not None
-    assert client.get(f"/api/events/{event_id}").json()["seats_available"] == 100
+    assert client.get(f"/api/events/{event_id}", headers=headers).json()["seats_available"] == 100
     assert client.post(f"/api/bookings/{booking['id']}/cancel", headers=headers).status_code == 409
     assert client.post("/api/bookings/99999/cancel", headers=headers).status_code == 404
 

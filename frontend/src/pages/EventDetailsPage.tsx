@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, CalendarDays, MapPin, Tag, Ticket } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Lock, MapPin, Tag, Ticket } from 'lucide-react'
+import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 import type { EventItem } from '../types'
 import { formatDateTimeLabel, formatMoney, isFutureEvent } from '../utils/format'
@@ -19,15 +20,17 @@ export function EventDetailsPage({
   onBook,
   onBack,
 }: EventDetailsPageProps) {
+  const { user, initializing, openAuth } = useAuth()
   const [event, setEvent] = useState<EventItem | null>(null)
   const [tickets, setTickets] = useState(1)
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const [error, setError] = useState('')
 
-  const fetchKey = `${eventId}:${refreshSignal}`
-  const loading = loadedKey !== fetchKey
+  const fetchKey = user ? `${user.id}:${eventId}:${refreshSignal}` : null
+  const loading = initializing || Boolean(fetchKey && loadedKey !== fetchKey)
 
   useEffect(() => {
+    if (initializing || !user || !fetchKey) return
     let cancelled = false
     api
       .getEvent(eventId)
@@ -48,7 +51,27 @@ export function EventDetailsPage({
     return () => {
       cancelled = true
     }
-  }, [eventId, fetchKey])
+  }, [initializing, user, eventId, fetchKey])
+
+  if (!user && !initializing) {
+    return (
+      <section className="glass rounded-3xl p-10 text-center">
+        <Lock className="mx-auto mb-3 text-accent" size={28} />
+        <h1 className="display text-2xl font-semibold">Sign in to view event details</h1>
+        <p className="mt-2 text-sm text-zinc-400">
+          Live seat inventory and ticket booking require an authenticated session.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <button type="button" onClick={onBack} className="btn-secondary text-xs">
+            Back to events
+          </button>
+          <button type="button" onClick={() => openAuth('login')} className="btn-primary text-xs">
+            Sign in
+          </button>
+        </div>
+      </section>
+    )
+  }
 
   if (loading) {
     return <div className="glass h-72 animate-pulse rounded-3xl" />

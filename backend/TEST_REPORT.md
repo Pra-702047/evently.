@@ -16,7 +16,7 @@ Observed results:
 
 - **Ruff lint**: All checks passed (`0` errors).
 - **Black formatting**: `37` files checked, all formatted cleanly.
-- **Pytest**: **40 passed, 2 skipped** in `19.94s`.
+- **Pytest**: **41 passed, 2 skipped** in `21.93s`.
 - **Coverage**: **98%** total statement coverage (`703` statements, `16` missed).
 - **PostgreSQL integration tests** (`tests/test_postgres_integration.py`): **2 skipped** locally because `POSTGRES_TEST_URL` was not configured in the local environment (PostgreSQL 18 on `localhost:5432` requires local credentials not provided to the workspace). These tests run automatically against PostgreSQL 16 in `.github/workflows/ci.yml`.
 

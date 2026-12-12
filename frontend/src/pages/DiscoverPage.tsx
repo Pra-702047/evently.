@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, ChevronDown, Compass, RotateCcw, Search, Ticket } from 'lucide-react'
+import { ArrowRight, ChevronDown, Compass, Lock, RotateCcw, Search, Ticket } from 'lucide-react'
 import { EventCard } from '../components/EventCard'
+import { useAuth } from '../context/AuthContext'
 import { api } from '../services/api'
 import type { EventFilters, EventItem } from '../types'
 
@@ -31,11 +32,12 @@ export function DiscoverPage({
   onViewDetails,
   onError,
 }: DiscoverPageProps) {
+  const { user, initializing, openAuth } = useAuth()
   const [filters, setFilters] = useState<EventFilters>(INITIAL_FILTERS)
   const [events, setEvents] = useState<EventItem[]>([])
   const [total, setTotal] = useState(0)
   const [offset, setOffset] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null)
 
   const hasActiveFilters = Boolean(
     filters.name.trim() ||
@@ -47,11 +49,14 @@ export function DiscoverPage({
     filters.maxPrice !== '',
   )
 
+  const fetchKey = user ? `${user.id}:${refreshSignal}:${offset}:${JSON.stringify(filters)}` : null
+  const loading = initializing || Boolean(fetchKey && loadedKey !== fetchKey)
+
   useEffect(() => {
+    if (initializing || !user || !fetchKey) return
     let cancelled = false
     const timer = window.setTimeout(
       async () => {
-        setLoading(true)
         try {
           const result = hasActiveFilters
             ? await api.searchEvents(filters, PAGE_SIZE, offset)
@@ -59,15 +64,15 @@ export function DiscoverPage({
           if (!cancelled) {
             setEvents(result.items)
             setTotal(result.total)
+            setLoadedKey(fetchKey)
           }
         } catch (err) {
           if (!cancelled) {
             setEvents([])
             setTotal(0)
+            setLoadedKey(fetchKey)
             onError(err instanceof Error ? err.message : 'Unable to load events')
           }
-        } finally {
-          if (!cancelled) setLoading(false)
         }
       },
       hasActiveFilters ? 120 : 0,
@@ -77,7 +82,7 @@ export function DiscoverPage({
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [filters, hasActiveFilters, offset, refreshSignal, onError])
+  }, [initializing, user, fetchKey, filters, hasActiveFilters, offset, onError])
 
   const updateFilter = <K extends keyof EventFilters>(key: K, value: EventFilters[K]) => {
     setOffset(0)
@@ -233,7 +238,34 @@ export function DiscoverPage({
           </div>
         </div>
 
-        {loading ? (
+        {!user && !initializing ? (
+          <div className="glass rounded-3xl p-10 text-center">
+            <Lock className="mx-auto mb-3 text-accent" size={28} />
+            <h3 className="display text-2xl font-semibold">
+              Sign in to browse &amp; book upcoming events
+            </h3>
+            <p className="mx-auto mt-2 max-w-md text-sm text-zinc-400">
+              Event discovery, search filters, and ticket booking are protected for signed-in
+              members.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => openAuth('login')}
+                className="btn-secondary text-xs"
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                onClick={() => openAuth('register')}
+                className="btn-primary text-xs"
+              >
+                Create account
+              </button>
+            </div>
+          </div>
+        ) : loading ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {[0, 1, 2].map((skeleton) => (
               <div

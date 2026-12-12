@@ -90,16 +90,27 @@ def test_event_code_must_be_unique_case_insensitively(client):
     assert response.status_code == 409
 
 
+def test_event_discovery_endpoints_require_authentication(client):
+    assert client.get("/api/events").status_code == 401
+    assert client.get("/api/events/search").status_code == 401
+    assert client.get("/api/events/1").status_code == 401
+
+    user_token = register_user(client, "reader@example.com")
+    user_headers = {"Authorization": f"Bearer {user_token}"}
+    assert client.get("/api/events", headers=user_headers).status_code == 200
+    assert client.get("/api/events/search", headers=user_headers).status_code == 200
+
+
 def test_get_event_by_id_and_404(client):
     token = register_admin(client)
     headers = {"Authorization": f"Bearer {token}"}
     event_id = client.post("/api/events", json=event_payload(), headers=headers).json()["id"]
 
-    detail = client.get(f"/api/events/{event_id}")
+    detail = client.get(f"/api/events/{event_id}", headers=headers)
     assert detail.status_code == 200
     assert detail.json()["event_code"] == "ROCK-2027"
 
-    assert client.get("/api/events/99999").status_code == 404
+    assert client.get("/api/events/99999", headers=headers).status_code == 404
 
 
 def test_event_list_contains_only_upcoming_events_and_supports_pagination(client):
@@ -122,7 +133,7 @@ def test_event_list_contains_only_upcoming_events_and_supports_pagination(client
         headers=headers,
     )
 
-    response = client.get("/api/events", params={"limit": 1, "offset": 1})
+    response = client.get("/api/events", params={"limit": 1, "offset": 1}, headers=headers)
     assert response.status_code == 200
     assert response.headers.get("x-total-count") == "2"
     assert [event["event_code"] for event in response.json()] == ["EVT-2"]
@@ -163,11 +174,12 @@ def test_event_search_filters_by_name_venue_category_dates_and_price(client):
     by_search = client.get(
         "/api/events/search",
         params={"name": "Tech", "category": "conference", "min_price": 1000, "max_price": 1500},
+        headers=headers,
     )
     assert by_search.status_code == 200
     assert [item["event_code"] for item in by_search.json()] == ["TECH-2027"]
 
-    by_venue = client.get("/api/events/search", params={"venue": "Convention"})
+    by_venue = client.get("/api/events/search", params={"venue": "Convention"}, headers=headers)
     assert [item["event_code"] for item in by_venue.json()] == ["TECH-2027"]
 
     by_date = client.get(
@@ -176,16 +188,19 @@ def test_event_search_filters_by_name_venue_category_dates_and_price(client):
             "date_from": (now + timedelta(days=20)).isoformat(),
             "date_to": (now + timedelta(days=40)).isoformat(),
         },
+        headers=headers,
     )
     assert [item["event_code"] for item in by_date.json()] == ["TECH-2027"]
 
     # Escapes SQL LIKE wildcards so '%' doesn't match unrelated names
-    literal_percent = client.get("/api/events/search", params={"name": "%"})
+    literal_percent = client.get("/api/events/search", params={"name": "%"}, headers=headers)
     assert [item["event_code"] for item in literal_percent.json()] == ["ROCK-2027"]
 
     # Invalid range validation
     assert (
-        client.get("/api/events/search", params={"min_price": 500, "max_price": 100}).status_code
+        client.get(
+            "/api/events/search", params={"min_price": 500, "max_price": 100}, headers=headers
+        ).status_code
         == 422
     )
     assert (
@@ -195,6 +210,7 @@ def test_event_search_filters_by_name_venue_category_dates_and_price(client):
                 "date_from": (now + timedelta(days=10)).isoformat(),
                 "date_to": (now + timedelta(days=5)).isoformat(),
             },
+            headers=headers,
         ).status_code
         == 422
     )

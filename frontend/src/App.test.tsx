@@ -66,9 +66,15 @@ describe('Evently application', () => {
     vi.restoreAllMocks()
   })
 
-  it('renders brand, upcoming events, and disables booking for sold-out or started events', async () => {
+  it('renders brand, upcoming events when signed in, and disables booking for sold-out or started events', async () => {
+    localStorage.setItem('evently_token', 'user-token')
+    setToken('user-token')
+
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
+      if (url.endsWith('/api/auth/me')) {
+        return jsonResponse({ id: 2, email: 'user@example.com', role: 'user' })
+      }
       if (url.endsWith('/api/events?limit=12&offset=0')) {
         return jsonResponse([upcomingEvent, soldOutEvent, startedEvent])
       }
@@ -87,9 +93,9 @@ describe('Evently application', () => {
     expect(within(startedCard).getByRole('button', { name: /started/i })).toBeDisabled()
   })
 
-  it('supports login and registration modal flow and prompts sign in for guests booking tickets', async () => {
+  it('prompts guests to sign in before browsing protected events, then allows login and booking', async () => {
     const user = userEvent.setup()
-    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input)
       if (url.includes('/api/events?')) {
         return jsonResponse([upcomingEvent])
@@ -120,23 +126,31 @@ describe('Evently application', () => {
     })
 
     render(<App />)
-    await screen.findByText('Nagpur Rock Night')
+    expect(await screen.findByText(/sign in to browse & book upcoming events/i)).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole('button', { name: /^book$/i }))
+    await user.click(screen.getAllByRole('button', { name: /log in/i })[0])
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText(/email address/i), 'guest@example.com')
     await user.type(within(dialog).getByLabelText(/password/i), 'StrongPass123')
     await user.click(within(dialog).getByRole('button', { name: /sign in/i }))
 
     expect(await screen.findByText('guest@example.com')).toBeInTheDocument()
+    expect(await screen.findByText('Nagpur Rock Night')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^book$/i }))
     expect(await screen.findByText(/1 ticket booked for nagpur rock night/i)).toBeInTheDocument()
   })
 
   it('queries backend search endpoint when filters are applied and supports event details view', async () => {
     const user = userEvent.setup()
+    localStorage.setItem('evently_token', 'user-token')
+    setToken('user-token')
+
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)
+      if (url.endsWith('/api/auth/me')) {
+        return jsonResponse({ id: 2, email: 'user@example.com', role: 'user' })
+      }
       if (url.includes('/api/events/search')) {
         return jsonResponse([upcomingEvent])
       }

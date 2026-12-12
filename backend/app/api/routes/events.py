@@ -4,7 +4,7 @@ from decimal import Decimal
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
+from app.api.deps import get_current_user, require_admin
 from app.core.database import get_db
 from app.models.event import Event
 from app.models.user import User
@@ -20,6 +20,7 @@ def list_events(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ) -> list[Event]:
     items, total = EventService(db).list_upcoming(limit=limit, offset=offset)
     response.headers["X-Total-Count"] = str(total)
@@ -39,6 +40,7 @@ def search_events(
     limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
 ) -> list[Event]:
     items, total = EventService(db).search_upcoming(
         name=name,
@@ -56,7 +58,11 @@ def search_events(
 
 
 @router.get("/api/events/{event_id}", response_model=EventRead)
-def get_event(event_id: int, db: Session = Depends(get_db)) -> Event:
+def get_event(
+    event_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> Event:
     return EventService(db).get_event(event_id)
 
 
