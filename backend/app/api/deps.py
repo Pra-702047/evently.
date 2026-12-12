@@ -1,28 +1,35 @@
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
+
 from app.core.database import get_db
-from app.core.security import SECRET_KEY, ALGORITHM
+from app.core.exceptions import ForbiddenError, UnauthorizedError
+from app.core.security import decode_access_token
 from app.models.user import User
+from app.repositories.user_repository import UserRepository
 
 bearer = HTTPBearer(auto_error=False)
 
-def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer), db: Session = Depends(get_db)) -> User:
-    unauthorized = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or missing authentication token")
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db: Session = Depends(get_db),
+) -> User:
     if credentials is None:
-        raise unauthorized
+        raise UnauthorizedError("Invalid or missing authentication token")
     try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id = int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
-        raise unauthorized
-    user = db.get(User, user_id)
+        user_id = decode_access_token(credentials.credentials)
+    except (jwt.PyJWTError, KeyError, ValueError) as exc:
+        raise UnauthorizedError("Invalid or missing authentication token") from exc
+
+    user = UserRepository(db).get_by_id(user_id)
     if user is None:
-        raise unauthorized
+        raise UnauthorizedError("Invalid or missing authentication token")
     return user
+
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":
-        raise HTTPException(status_code=403, detail="Administrator access required")
+        raise ForbiddenError("Administrator access required")
     return user
