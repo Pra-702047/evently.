@@ -261,7 +261,14 @@ See [backend/TEST_REPORT.md](backend/TEST_REPORT.md) for the complete verificati
 
 ## Screenshots
 
-Capture live UI screenshots (Discover, Event Details, Auth Modal, My Bookings + Cancel Confirmation, Admin Dashboard) into `screenshots/` once running in your browser.
+Captured from the running React + FastAPI + PostgreSQL application:
+
+- **Event Discovery**: ![Main Page](screenshots/main%20page.png)
+- **Event Details & Booking**: ![Event Details](screenshots/event.png)
+- **Registration**: ![Registration](screenshots/Registration.png)
+- **Login**: ![Login](screenshots/Login.png)
+- **My Bookings**: ![My Bookings](screenshots/My%20Bookings%20page%20with%20a%20confirmed%20booking..png)
+- **Admin Dashboard**: ![Admin Dashboard](screenshots/Admin%20dashbord.png)
 
 ## Engineering Decisions & Trade-offs
 
@@ -273,7 +280,15 @@ Capture live UI screenshots (Discover, Event Details, Auth Modal, My Bookings + 
 
 ## My AI Usage
 
-- **Tools used**: ChatGPT (OpenAI) during initial baseline scaffolding and an AI software engineering assistant (Antigravity) during the full repository audit, architectural refactoring, Alembic/concurrency testing, frontend modularization, and CI/CD setup.
-- **How AI contributed**: Identified bugs (CORS omission, non-atomic `add_seats`, `update_event` capacity vs remaining-seats mismatch, missing `GET /api/events/{id}`, React 19 `setState`-in-effect anti-patterns), drafted modular layers, tests, Dockerfiles, and CI workflows.
-- **Human review & verification**: All generated code was reviewed line-by-line, verified with Red-Green-Refactor test runs (`pytest`, `vitest`), static checks (`ruff`, `black`, `eslint`, `prettier`, `tsc`), and inspected against assessment security/SOLID requirements.
-- **Conversation exports**: Original, unedited AI session exports should be placed in `prompts/` prior to final submission.
+- **Tools used**:
+  - **ChatGPT (OpenAI)**: Used during initial requirements analysis, architecture planning, and baseline project scaffolding.
+  - **Google Gemini (Antigravity)**: Used for the full repository audit, SOLID refactoring, security hardening, Alembic migrations, concurrency/integration test design, frontend modularization, and CI/CD configuration.
+- **How AI was used**:
+  - Audited the baseline codebase to identify real defects (missing CORS middleware, non-atomic `add_seats` increment, `update_event` `seats_available` vs `total_seats` semantic mismatch, missing `GET /api/events/{id}`, unauthenticated discovery endpoints vs spec, and React `setState`-in-effect lint issues).
+  - Drafted Red-Green-Refactor test cases (`pytest` and `vitest`), repository/service separation, Alembic migration scripts, and Docker/GitHub Actions templates.
+  - Assisted with debugging local Windows Python/PostgreSQL/pgAdmin configuration.
+- **Human review & verification**:
+  - Every AI-generated change was reviewed manually, verified through automated test execution (`pytest`, `vitest`), static checks (`ruff`, `black`, `eslint`, `prettier`, `tsc`), and live PostgreSQL + browser testing (`screenshots/`).
+- **Reflection**:
+  - Using AI accelerated boilerplate generation, edge-case discovery, and multi-layer refactoring, while exposing subtle pitfalls (such as `scripts/make_admin.py` `sys.path` behavior and past-date UX when creating events) that required hands-on testing and engineering judgment. Treating AI as a pair programmer rather than an autopilot kept test coverage, security boundaries, and code maintainability high.
+- **Conversation exports**: Complete, unedited AI session exports are stored in `prompts/`.
