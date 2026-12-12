@@ -2,4 +2,83 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-:root{font-family:'DM Sans',sans-serif;color:#f4f4f5;background:#09090b;font-synthesis:none;text-rendering:optimizeLegibility}*{box-sizing:border-box}body{margin:0;min-width:320px;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer}.display{font-family:'Space Grotesk',sans-serif}.glass{background:rgba(24,24,27,.72);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.08)}.event-card{transition:transform .2s,border-color .2s}.event-card:hover{transform:translateY(-4px);border-color:rgba(199,243,107,.4)}.field{width:100%;background:#18181b;border:1px solid #303036;border-radius:12px;padding:12px 14px;color:#fafafa;outline:none}.field:focus{border-color:#c7f36b}.btn-primary{background:#c7f36b;color:#10120b;font-weight:700;border-radius:999px;padding:11px 18px;transition:opacity .2s}.btn-primary:disabled{opacity:.45;cursor:not-allowed}.btn-secondary{border:1px solid #3f3f46;border-radius:999px;padding:10px 16px;color:#e4e4e7}.muted{color:#a1a1aa}.eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:10px;font-weight:700;color:#c7f36b}
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #f4f4f5;
+  background: #09090b;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+.display {
+  font-family: 'Space Grotesk', sans-serif;
+}
+.glass {
+  background: rgba(24, 24, 27, 0.72);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.event-card {
+  transition:
+    transform 0.2s,
+    border-color 0.2s;
+}
+.event-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(199, 243, 107, 0.4);
+}
+.field {
+  width: 100%;
+  background: #18181b;
+  border: 1px solid #303036;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #fafafa;
+  outline: none;
+}
+.field:focus {
+  border-color: #c7f36b;
+}
+.btn-primary {
+  background: #c7f36b;
+  color: #10120b;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 11px 18px;
+  transition: opacity 0.2s;
+}
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-secondary {
+  border: 1px solid #3f3f46;
+  border-radius: 999px;
+  padding: 10px 16px;
+  color: #e4e4e7;
+}
+.muted {
+  color: #a1a1aa;
+}
+.eyebrow {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 10px;
+  font-weight: 700;
+  color: #c7f36b;
+}

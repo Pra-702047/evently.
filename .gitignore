@@ -14,3 +14,4 @@ dist/
 *.log
 .pytest_cache/
 *.db
+*.tsbuildinfo
