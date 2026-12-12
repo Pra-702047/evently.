@@ -12,6 +12,12 @@ type EventFormModalProps = {
   onClose: () => void
 }
 
+function defaultFutureLocal(): string {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000)
+  tomorrow.setMinutes(0, 0, 0)
+  return toDateTimeLocalValue(tomorrow.toISOString())
+}
+
 function EventFormContent({
   editingEvent,
   busy,
@@ -29,8 +35,11 @@ function EventFormContent({
   const [category, setCategory] = useState<EventCategory>(
     (editingEvent?.category as EventCategory) || 'concert',
   )
-  const [startsAt, setStartsAt] = useState(
-    editingEvent ? toDateTimeLocalValue(editingEvent.starts_at) : '',
+  const [startsAt, setStartsAt] = useState(() =>
+    editingEvent ? toDateTimeLocalValue(editingEvent.starts_at) : defaultFutureLocal(),
+  )
+  const [isPastDate, setIsPastDate] = useState(() =>
+    Boolean(editingEvent && new Date(editingEvent.starts_at).getTime() <= Date.now()),
   )
   const [ticketPrice, setTicketPrice] = useState(editingEvent?.ticket_price ?? '499.00')
   const [seatsAvailable, setSeatsAvailable] = useState(
@@ -141,8 +150,18 @@ function EventFormContent({
             type="datetime-local"
             className="field mt-2"
             value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
+            onChange={(e) => {
+              const nextValue = e.target.value
+              setStartsAt(nextValue)
+              setIsPastDate(Boolean(nextValue && new Date(nextValue).getTime() <= Date.now()))
+            }}
           />
+          {isPastDate && (
+            <span className="mt-1.5 block text-[11px] text-amber-300">
+              This date/time is in the past—it will appear in Admin Dashboard, not on public
+              Discover.
+            </span>
+          )}
         </label>
 
         <label className="text-xs text-zinc-400">
