@@ -237,6 +237,23 @@ def test_admin_can_update_and_delete_event_and_handles_missing(client):
         client.put("/api/events/99999", json={"name": "Missing"}, headers=headers).status_code
         == 404
     )
+    assert client.delete("/api/events/99999", headers=headers).status_code == 404
+    assert (
+        client.put(
+            f"/api/events/{event_id}",
+            json={"event_code": "   ", "name": "   "},
+            headers=headers,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.put(
+            f"/api/events/{event_id}",
+            json={"total_seats": 50, "seats_available": 10},
+            headers=headers,
+        ).status_code
+        == 409
+    )
 
     deleted = client.delete(f"/api/events/{event_id}", headers=headers)
     assert deleted.status_code == 204

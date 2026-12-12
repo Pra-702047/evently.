@@ -149,3 +149,33 @@ def test_auth_me_returns_profile_and_rejects_missing_invalid_or_expired_token(cl
         headers={"Authorization": f"Bearer {expired_token}"},
     )
     assert expired_resp.status_code == 401
+
+    ghost_token = jwt.encode(
+        {"sub": "999999", "exp": datetime.now(UTC) + timedelta(minutes=5)},
+        settings.jwt_secret_key,
+        algorithm=settings.jwt_algorithm,
+    )
+    assert (
+        client.get(
+            "/api/auth/me",
+            headers={"Authorization": f"Bearer {ghost_token}"},
+        ).status_code
+        == 401
+    )
+
+
+def test_promote_user_to_admin_helper(client):
+    from app.core.database import get_db
+    from app.main import app
+    from scripts.make_admin import promote_user_to_admin
+
+    register_user(client, "ops@example.com")
+    db_gen = app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    try:
+        promoted = promote_user_to_admin(db, "ops@example.com")
+        assert promoted.role == "admin"
+        with pytest.raises(ValueError, match="No account found"):
+            promote_user_to_admin(db, "missing@example.com")
+    finally:
+        db_gen.close()
